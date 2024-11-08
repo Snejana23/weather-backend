@@ -24,7 +24,7 @@ const forecastResult = (lat, lng) => {
     return new Promise((res, rej) => {
         //Units here can be standard - metric or imperial
         const selectedUnit = { name: "metric", symbol: "°C" }
-        axios.get(`https://api.openweathermap.org/data/2.5/onecall?lat=${lat}&lon=${lng}&appid=${process.env.WEATHER_FORECAST_KEY}&units=${selectedUnit.name}`)
+        axios.get(`https://api.openweathermap.org/data/3.0/onecall?lat=${lat}&lon=${lng}&appid=${process.env.WEATHER_FORECAST_KEY}&units=${selectedUnit.name}`)
             .then(resp => {
                 const currWeather = resp.data.current
                 res({
