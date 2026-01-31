@@ -98,3 +98,38 @@ aws ecr create-repository \
 ## Progress Log
 - **Day 1:** Local backend testing successful, API keys configured
 - **Day 2:** AWS setup in progress
+
+
+
+-------------------NOT SURE______________
+5️⃣ Backend env vars vs Frontend env vars (clean comparison)
+App	Env vars	Where defined	How injected
+Backend	GOOGLE_API_KEY	Kubernetes Secret	Helm → Deployment
+Backend	WEATHER_FORECAST_KEY	Kubernetes Secret	Helm → Deployment
+Backend	DB creds (later)	AWS Secrets Manager	SecretProviderClass
+Frontend	PLACES_API	frontend/.env	React Native
+Frontend	SERVER_URL	frontend/.env	React Native
+
+
+
+AWS Secrets Manager
+   ├─ GOOGLE_API_KEY (for backend)
+   ├─ WEATHER_FORECAST_KEY (for backend)
+   └─ PLACES_API (for frontend)
+        ↓
+SecretProviderClass (optional, mainly for DB secrets)
+        ↓
+Kubernetes Secret
+   ├─ weather-backend-secrets
+   │    ├─ GOOGLE_API_KEY
+   │    └─ WEATHER_FORECAST_KEY
+   └─ frontend-secrets
+        └─ PLACES_API
+        ↓
+Kubernetes Deployment env:
+   Backend Pod:
+      - GOOGLE_API_KEY -> from weather-backend-secrets
+      - WEATHER_FORECAST_KEY -> from weather-backend-secrets
+   Frontend Pod:
+      - SERVER_URL -> points to backend service URL
+      - PLACES_API -> from frontend-secrets

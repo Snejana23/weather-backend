@@ -1,0 +1,27 @@
+appName: weather-frontend
+replicaCount: 1
+
+image:
+  repository: 340924313311.dkr.ecr.us-east-1.amazonaws.com/weather-frontend
+  tag: "latest"  # Can override with Git SHA in GitHub Actions
+  pullPolicy: IfNotPresent
+
+service:
+  port: 80
+
+resources:
+  requests:
+    memory: "128Mi"
+    cpu: "100m"
+  limits:
+    memory: "256Mi"
+    cpu: "200m"
+
+env:
+  - name: SERVER_URL
+    value: "http://weather-backend-dev.weather-app.svc.cluster.local:3000/"
+  - name: PLACES_API
+    valueFrom:
+      secretKeyRef:
+        name: frontend-secrets
+        key: PLACES_API
