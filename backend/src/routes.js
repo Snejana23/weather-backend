@@ -4,27 +4,33 @@ const express = require('express');
 const router = express.Router();
 
 router.get('/weather', async (req, res) => {
-    const { location } = req.query;
-    if (!location || location === "undefined") {
-        res.status(400).send("Please provide a location!")
-        return;
-    }
-    //Turn the location string into latitude and longitude
-    const result = await geocodeAsync(location)
-    if (result && result.length) {
-        const loc = result[0].geometry.location
-        //Use the coordinates to get the weather forecast
-        const forecast = await forecastResult(loc.lat, loc.lng)
-        if (forecast) {
-            res.send(forecast)
-        } else {
-            res.status(400).send("Unable to get weather data")
-        }
-    } else {
-        res.status(400).send("Invalid location")
-    }
+    try {
+        const { location } = req.query;
+        if (!location) return res.status(400).send("Please provide a location!");
 
+        const result = await geocodeAsync(location);
+        console.log("Geocode result:", result);
+
+        if (!result || !result.length) {
+            return res.status(400).send("Invalid location");
+        }
+
+        const loc = result[0].geometry.location;
+        console.log("Fetching weather for coords:", loc);
+
+        const forecast = await forecastResult(loc.lat, loc.lng);
+        console.log("Forecast result:", forecast);
+
+        if (!forecast) return res.status(400).send("Unable to get weather data");
+
+        res.send(forecast);
+
+    } catch (err) {
+        console.error("Weather route failed:", err.response ? err.response.data : err);
+        res.status(500).send("Internal server error");
+    }
 });
+
 
 router.get('/', async (req, res) => {
     res.send("Home Page, Any ILLEGAL access to this server will lead to prosecution.")
