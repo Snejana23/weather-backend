@@ -71,7 +71,7 @@ aws ecr create-repository \
   --image-scanning-configuration scanOnPush=true \
   --image-tag-mutability IMMUTABLE \
   --region us-east-1 \
-  --profile redhat-dev
+  --profile weather
 ```
 
 ## Known Issues & Solutions
