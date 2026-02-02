@@ -21,9 +21,11 @@ resources:
 
 ingress:
   enabled: true
+  #endpoint: weather-redhat-dev.312redhat.com ##need CHANGE if using created certificate
   endpoint: weather-redhat-dev.312redhat.com ##need CHANGE
-  tls:
-    secretName: wildcard-tls-secret  # Verify this name with team/PM
+  clusterIssuer: letsencrypt-prod
+  # tls:
+  #   secretName: wildcard-tls-secret  # Verify this name with team/PM
 
 env:
   - name: GOOGLE_API_KEY

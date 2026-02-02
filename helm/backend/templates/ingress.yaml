@@ -5,6 +5,7 @@ metadata:
   name: "{{ .Values.appName }}-ingress"
   annotations:
     nginx.ingress.kubernetes.io/ssl-redirect: "true"  # Force HTTPS
+    cert-manager.io/cluster-issuer: "{{ .Values.ingress.clusterIssuer }}"
 spec:
   ingressClassName: nginx
   tls:

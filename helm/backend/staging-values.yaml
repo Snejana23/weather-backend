@@ -1,0 +1,39 @@
+appName: weather-backend
+replicaCount: 2
+
+image:
+  repository: 340924313311.dkr.ecr.us-east-1.amazonaws.com/weather-backend
+  tag: "latest"  # Overridden by GitHub Actions with git SHA
+  pullPolicy: IfNotPresent
+
+service:
+  type: ClusterIP
+  port: 80          # Service exposes this
+  targetPort: 3000  # Container listens on this
+
+resources:
+  requests:
+    memory: "128Mi"
+    cpu: "100m"
+  limits:
+    memory: "256Mi"
+    cpu: "200m"
+
+ingress:
+  enabled: true
+  endpoint: weather-redhat-staging.312redhat.com ##need CHANGE
+  clusterIssuer: letsencrypt-prod
+  # tls:
+  #   secretName: wildcard-tls-secret  # Verify this name with team/PM
+
+env:
+  - name: GOOGLE_API_KEY
+    valueFrom:
+      secretKeyRef:
+        name: weather-backend-secrets
+        key: GOOGLE_API_KEY
+  - name: WEATHER_FORECAST_KEY
+    valueFrom:
+      secretKeyRef:
+        name: weather-backend-secrets
+        key: WEATHER_FORECAST_KEY
