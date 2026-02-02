@@ -7,7 +7,9 @@ image:
   pullPolicy: IfNotPresent
 
 service:
-  port: 3000
+  type: ClusterIP
+  port: 80          # Service exposes this
+  targetPort: 3000  # Container listens on this
 
 resources:
   requests:
@@ -16,6 +18,12 @@ resources:
   limits:
     memory: "256Mi"
     cpu: "200m"
+
+ingress:
+  enabled: true
+  endpoint: weather-redhat-dev.312redhat.com ##need CHANGE
+  tls:
+    secretName: wildcard-tls-secret  # Verify this name with team/PM
 
 env:
   - name: GOOGLE_API_KEY
