@@ -20,6 +20,14 @@ spec:
         app: {{ .Values.appName }}
     spec:
       serviceAccountName: {{ .Values.serviceAccountName }}
+      volumes:
+        - name: secrets-store
+          csi:
+            driver: secrets-store.csi.k8s.io
+            readOnly: true
+            volumeAttributes:
+              secretProviderClass: weather-backend-secrets
+
       containers:
         - name: {{ .Values.appName }}
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
@@ -44,3 +52,9 @@ spec:
                 secretKeyRef:
                   name: {{ .Values.secret.name }}
                   key: WEATHER_FORECAST_KEY
+          volumeMounts:
+            - name: secrets-store
+              mountPath: /mnt/secrets-store
+              readOnly: true
+
+

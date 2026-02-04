@@ -22,8 +22,6 @@ resources:
 # Secret values for local testing
 secret:
   name: weather-backend-secrets
-  GOOGLE_API_KEY: "AIzaSyAIHTd4N_Rf5wrHgiIpoeTHBpkC0lyknSU"
-  WEATHER_FORECAST_KEY: "08ad720052a236e643393cb105679b78"
 
 ingress:
   enabled: true
@@ -31,3 +29,5 @@ ingress:
   clusterIssuer: letsencrypt-prod
   tls:
     secretName: weather-redhat-staging-tls  
+#serviceaccountname to use IRSA
+serviceAccountName: weather-backend-sa
