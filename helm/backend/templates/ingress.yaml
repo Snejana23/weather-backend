@@ -8,10 +8,10 @@ metadata:
     cert-manager.io/cluster-issuer: "{{ .Values.ingress.clusterIssuer }}"
 spec:
   ingressClassName: nginx
-  tls:
-  - hosts:
-    - {{ .Values.ingress.endpoint }}
-    secretName: {{ .Values.ingress.tls.secretName }}
+  # tls:
+  # - hosts:
+  #   - {{ .Values.ingress.endpoint }}
+  #   secretName: {{ .Values.ingress.tls.secretName }}
   rules:
   - host: {{ .Values.ingress.endpoint }}
     http:

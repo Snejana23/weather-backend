@@ -3,13 +3,13 @@ replicaCount: 2
 
 image:
   repository: 340924313311.dkr.ecr.us-east-1.amazonaws.com/weather-backend
-  tag: "latest"  # Overridden by GitHub Actions with git SHA
+  tag: <GIT_SHA>  # Overridden by GitHub Actions with git SHA
   pullPolicy: IfNotPresent
 
 service:
   type: ClusterIP
-  port: 80          # Service exposes this
-  targetPort: 3000  # Container listens on this
+  port: 80
+  targetPort: 3000
 
 resources:
   requests:
@@ -19,21 +19,15 @@ resources:
     memory: "256Mi"
     cpu: "200m"
 
+# Secret values for local testing
+secret:
+  name: weather-backend-secrets
+  GOOGLE_API_KEY: "AIzaSyAIHTd4N_Rf5wrHgiIpoeTHBpkC0lyknSU"
+  WEATHER_FORECAST_KEY: "08ad720052a236e643393cb105679b78"
+
 ingress:
   enabled: true
-  endpoint: weather-redhat-dev.312redhat.com 
+  endpoint: weather-redhat-dev.312redhat.com
   clusterIssuer: letsencrypt-prod
   tls:
-    secretName: weather-redhat-dev-tls  
-
-env:
-  - name: GOOGLE_API_KEY
-    valueFrom:
-      secretKeyRef:
-        name: weather-backend-secrets
-        key: GOOGLE_API_KEY
-  - name: WEATHER_FORECAST_KEY
-    valueFrom:
-      secretKeyRef:
-        name: weather-backend-secrets
-        key: WEATHER_FORECAST_KEY
+    secretName: weather-redhat-dev-tls

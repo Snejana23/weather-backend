@@ -1,0 +1,7 @@
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: weather-backend-sa
+  namespace: weather-app
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::340924313311:role/GitHubActionsCICDrole
