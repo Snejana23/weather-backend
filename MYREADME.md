@@ -133,3 +133,8 @@ Kubernetes Deployment env:
    Frontend Pod:
       - SERVER_URL -> points to backend service URL
       - PLACES_API -> from frontend-secrets
+
+
+
+
+# test 1
