@@ -2,6 +2,7 @@ kind: Service
 apiVersion: v1
 metadata:
   name: "{{ .Values.appName }}-service"
+  namespace: {{ .Release.Namespace }}
 spec:
   selector:
     app: {{ .Values.appName }}
