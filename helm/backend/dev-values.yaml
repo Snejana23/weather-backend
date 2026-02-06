@@ -26,7 +26,7 @@ ingress:
   endpoint: weather-redhat-dev.312redhat.com
   clusterIssuer: letsencrypt-prod
   tls:
-    secretName: weather-redhat-dev-tls
+    secretName: weather-backend-tls
 
 #serviceaccountname to use IRSA
 serviceAccountName: weather-backend-sa
