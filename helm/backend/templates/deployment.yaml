@@ -42,17 +42,17 @@ spec:
             {{- toYaml .Values.env | nindent 12 }}
             {{- end }}
 
-            # secret envs
-            - name: GOOGLE_API_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.secret.name }}
-                  key: GOOGLE_API_KEY
-            - name: WEATHER_FORECAST_KEY
-              valueFrom:
-                secretKeyRef:
-                  name: {{ .Values.secret.name }}
-                  key: WEATHER_FORECAST_KEY
+            # # secret envs
+            # - name: GOOGLE_API_KEY
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: {{ .Values.secret.name }}
+            #       key: GOOGLE_API_KEY
+            # - name: WEATHER_FORECAST_KEY
+            #   valueFrom:
+            #     secretKeyRef:
+            #       name: {{ .Values.secret.name }}
+            #       key: WEATHER_FORECAST_KEY
           volumeMounts:
             - name: secrets-store
               mountPath: /mnt/secrets-store
