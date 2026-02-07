@@ -52,9 +52,8 @@ jobs:
             aws eks update-kubeconfig --name temporary-eks-cluster-${{ vars.STAGE }} --region us-east-1
 
         - name: Helm lint
-          run: |
-            helm lint ./helm/backend/
-            
+          run: helm lint ./helm/backend -f ./helm/backend/${{ vars.STAGE }}-values.yaml
+
         - name: Backend - Deploy to Kubernetes #Deploy wth Helm
           run: |
             helm upgrade --install weather-backend-app ./helm/backend/ --set image.tag=${{ github.sha }} --values ./helm/backend/${{ vars.STAGE }}-values.yaml --namespace weather-app --create-namespace
