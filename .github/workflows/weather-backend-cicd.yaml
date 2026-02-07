@@ -58,5 +58,8 @@ jobs:
           run: |
             helm upgrade --install weather-backend-app ./helm/backend/ --set image.tag=${{ github.sha }} --values ./helm/backend/${{ vars.STAGE }}-values.yaml --namespace weather-app --create-namespace
 
+        - name: Verify rollout
+          run: kubectl rollout status deployment/weather-backend -n weather-app --timeout=120s
+
 
 
