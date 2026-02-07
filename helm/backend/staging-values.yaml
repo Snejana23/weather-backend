@@ -3,8 +3,6 @@ replicaCount: 2
 
 image:
   repository: 340924313311.dkr.ecr.us-east-1.amazonaws.com/weather-backend
-  tag: <GIT_SHA>  # Overridden by GitHub Actions with git SHA
-  pullPolicy: IfNotPresent
 
 service:
   type: ClusterIP
@@ -28,6 +26,6 @@ ingress:
   endpoint: weather-redhat-staging.312redhat.com ##need CHANGE
   clusterIssuer: letsencrypt-prod
   tls:
-    secretName: weather-redhat-staging-tls  
+    secretName: weather-backend-tls
 #serviceaccountname to use IRSA
 serviceAccountName: weather-backend-sa
