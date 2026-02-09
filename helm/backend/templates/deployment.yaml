@@ -41,6 +41,17 @@ spec:
             {{- if .Values.env }}
             {{- toYaml .Values.env | nindent 12 }}
             {{- end }}
+                  # Secrets from SecretProviderClass injected as environment variables
+            - name: GOOGLE_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: weather-backend-secrets
+                  key: GOOGLE_API_KEY
+            - name: WEATHER_FORECAST_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: weather-backend-secrets
+                  key: WEATHER_FORECAST_KEY
           volumeMounts:
             - name: secrets-store
               mountPath: /mnt/secrets-store
