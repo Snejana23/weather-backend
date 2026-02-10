@@ -20,7 +20,7 @@ spec:
       labels:
         app: {{ .Values.appName }}
     spec:
-      serviceAccountName: {{ .Values.serviceAccountName }}
+      serviceAccountName: {{ .Values.serviceAccount.name }}
       volumes:
         - name: secrets-store
           csi:

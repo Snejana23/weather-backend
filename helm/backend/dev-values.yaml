@@ -28,5 +28,8 @@ ingress:
   tls:
     secretName: weather-backend-tls
 
-#serviceaccountname to use IRSA
-serviceAccountName: weather-backend-sa
+serviceAccount: #serviceaccountname to use IRSA
+  create: true
+  name: weather-backend-sa
+  irsaRoleArn: arn:aws:iam::340924313311:role/weather-backend-irsa-role
+  
