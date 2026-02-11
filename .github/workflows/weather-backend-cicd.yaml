@@ -41,19 +41,17 @@ jobs:
             # 1. Check/Create ECR Repository
             echo ""
             echo "Checking ECR repository: weather-backend..."
-            if aws ecr describe-repositories --repository-names weather-backend --region us-east-1 2>/dev/null > /dev/null; then
+            if aws ecr describe-repositories --repository-names weather-backend --region us-east-1 > /dev/null 2>&1; then
               echo "✅ ECR repository exists"
             else
-              echo "⚠️  ECR repository not found. Creating..."
               aws ecr create-repository \
                 --repository-name weather-backend \
-                --image-scanning-configuration scanOnPush=true \
-                --image-tag-mutability IMMUTABLE \
                 --region us-east-1 \
-                --tags Key=ManagedBy,Value=GitHubActions Key=Project,Value=WeatherApp
-              echo "✅ ECR repository created"
+                --image-tag-mutability IMMUTABLE \
+                --image-scanning-configuration scanOnPush=true \
+                --encryption-configuration encryptionType=AES256
             fi
-            
+
             # 2. Check/Create Secrets Manager
             echo ""
             echo "Checking Secrets Manager: weather-backend-secrets..."
@@ -66,7 +64,6 @@ jobs:
                 --description "API keys for Weather App backend" \
                 --secret-string "{\"GOOGLE_API_KEY\":\"${{ secrets.GOOGLE_API_KEY }}\",\"WEATHER_FORECAST_KEY\":\"${{ secrets.WEATHER_FORECAST_KEY }}\"}" \
                 --region us-east-1 \
-                --tags Key=ManagedBy,Value=GitHubActions Key=Project,Value=WeatherApp
               echo "✅ Secrets Manager secret created"
             fi
             
