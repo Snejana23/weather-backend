@@ -1,14 +1,128 @@
+# name: CI/CD for Weather Application
+# on:
+#     push:
+#         branches:
+#             - main # runs on main branch, for production deployment
+#             - 'feature/**' # runs on feature branches, for dev deployment
+
+# # permission can be added at job level or workflow level
+# permissions:
+#   id-token: write   # This is required for requesting the JWT
+#   contents: read    # This is required for actions/checkout
+
+# jobs:
+#     deploy-weather-backend-cicd:
+#         environment: |
+#           ${{
+#             github.ref == 'refs/heads/main' && 'production' ||
+#             github.ref == 'refs/heads/develop' && 'staging' ||
+#             startsWith(github.ref, 'refs/heads/feature/') && 'dev'
+#           }}
+#         runs-on: ubuntu-22.04
+
+#         steps:
+#         - name: Checkout Repository
+#           uses: actions/checkout@v3
+
+#         - name: Configure AWS Credentials   #(role stored in Github env)
+#           uses: aws-actions/configure-aws-credentials@v5.1.1
+#           with:
+#             aws-region: us-east-1
+#             role-to-assume: ${{ vars.IAM_ROLE }}
+#             role-session-name: gha-login-session
+
+
+#         # Read-Only Validation of IAM Roles
+#         - name: Validate IAM Roles
+#           run: |
+#             echo "Validating GitHubActionsCICDrole..."
+#             if ! aws iam get-role --role-name GitHubActionsCICDrole --region us-east-1 2>/dev/null; then
+#               echo "❌ GitHubActionsCICDrole is missing. Please create it manually."
+#               exit 1
+#             else
+#               echo "✅ GitHubActionsCICDrole exists"
+#             fi
+
+#             echo "Validating IRSA role..."
+#             if ! aws iam get-role --role-name weather-backend-irsa-role --region us-east-1 2>/dev/null; then
+#               echo "❌ IRSA role 'weather-backend-irsa-role' is missing. Please create it manually (bound to ServiceAccount weather-backend-sa)."
+#               exit 1
+#             else
+#               echo "✅ IRSA role exists"
+#             fi
+#         #  Check/Create Infrastructure
+#         - name: Ensure AWS Infrastructure Exists
+#           run: |
+#             echo "Checking AWS infrastructure..."
+            
+#             # 1. Check ECR Repository
+#             if aws ecr describe-repositories --repository-names weather-backend --region us-east-1 2>/dev/null; then
+#               echo "✅  ECR repository exists"
+#             else
+#               echo "⚠️  ECR repository not found. Creating..."
+#               aws ecr create-repository \
+#                 --repository-name weather-backend \
+#                 --image-scanning-configuration scanOnPush=true \
+#                 --image-tag-mutability IMMUTABLE \
+#                 --region us-east-1
+#               echo "✅ ECR repository created"
+#             fi
+            
+#             # 2. Check Secrets Manager
+#             if aws secretsmanager describe-secret --secret-id weather-backend-secrets --region us-east-1 2>/dev/null; then
+#               echo "✅ Secrets Manager secret exists"
+#             else
+#               echo "❌ Secrets Manager secret not found! Creating..."
+#               aws secretsmanager create-secret \
+#                 --name weather-backend-secrets \
+#                 --secret-string "{\"GOOGLE_API_KEY\":\"${{ secrets.GOOGLE_API_KEY }}\",\"WEATHER_FORECAST_KEY\":\"${{ secrets.WEATHER_FORECAST_KEY }}\"}" \
+#                 --region us-east-1
+#               echo "✅ Secrets Manager secret created"
+#             fi
+            
+#             echo "✅ All required infrastructure exists"
+
+#         - name: Login to Amazon ECR
+#           id: login-ecr
+#           uses: aws-actions/amazon-ecr-login@v2
+
+#         - name: Backend - Build, tag, and push docker image to Amazon ECR
+#           working-directory: ./backend/
+#           env:
+#             REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+#             REPOSITORY: weather-backend
+#             IMAGE_TAG: ${{ github.sha }}
+#           run: |
+#             echo "Building image: $REGISTRY/$REPOSITORY:$IMAGE_TAG"
+#             docker build -t $REGISTRY/$REPOSITORY:$IMAGE_TAG .
+#             docker push $REGISTRY/$REPOSITORY:$IMAGE_TAG
+#             echo "Image pushed successfully: $REGISTRY/$REPOSITORY:$IMAGE_TAG"
+
+#         - name: Login to Kubernetes cluster #Update kubeconfig for k8s access
+#           run: |
+#             aws eks update-kubeconfig --name temporary-eks-cluster-${{ vars.STAGE }} --region us-east-1
+
+#         - name: Helm lint
+#           run: helm lint ./helm/backend -f ./helm/backend/${{ vars.STAGE }}-values.yaml
+
+#         - name: Backend - Deploy to Kubernetes #Deploy wth Helm
+#           run: |
+#             helm upgrade --install weather-backend-app ./helm/backend/ --set image.tag=${{ github.sha }} --values ./helm/backend/${{ vars.STAGE }}-values.yaml --namespace weather-app --create-namespace
+
+#         - name: Verify rollout
+#           run: kubectl rollout status deployment/weather-backend -n weather-app --timeout=120s
+
+
 name: CI/CD for Weather Application
 on:
     push:
         branches:
-            - main # runs on main branch, for production deployment
-            - 'feature/**' # runs on feature branches, for dev deployment
+            - main
+            - 'feature/**'
 
-# permission can be added at job level or workflow level
 permissions:
-  id-token: write   # This is required for requesting the JWT
-  contents: read    # This is required for actions/checkout
+  id-token: write
+  contents: read
 
 jobs:
     deploy-weather-backend-cicd:
@@ -24,12 +138,83 @@ jobs:
         - name: Checkout Repository
           uses: actions/checkout@v3
 
-        - name: Configure AWS Credentials   #(role stored in Github env)
+        - name: Configure AWS Credentials
           uses: aws-actions/configure-aws-credentials@v5.1.1
           with:
             aws-region: us-east-1
             role-to-assume: ${{ vars.IAM_ROLE }}
             role-session-name: gha-login-session
+
+        # ========================================
+        # VALIDATE & CREATE INFRASTRUCTURE
+        # ========================================
+        - name: Validate and Ensure AWS Infrastructure
+          run: |
+            echo "🔍 Validating required AWS infrastructure..."
+            VALIDATION_FAILED=false
+            
+            # 1. Validate IAM Role (GitHub Actions) - READ ONLY
+            echo ""
+            echo "Checking IAM role: GitHubActionsCICDrole..."
+            if aws iam get-role --role-name GitHubActionsCICDrole 2>/dev/null > /dev/null; then
+              echo "✅ GitHubActionsCICDrole exists"
+            else
+              echo "❌ GitHubActionsCICDrole is missing"
+              VALIDATION_FAILED=true
+            fi
+            
+            # 2. Validate IAM Role (IRSA) - READ ONLY
+            echo ""
+            echo "Checking IRSA role: weather-backend-irsa-role..."
+            if aws iam get-role --role-name weather-backend-irsa-role 2>/dev/null > /dev/null; then
+              echo "✅ weather-backend-irsa-role exists"
+            else
+              echo "❌ weather-backend-irsa-role is missing"
+              VALIDATION_FAILED=true
+            fi
+            
+            # Fail early if IAM roles are missing
+            if [ "$VALIDATION_FAILED" = true ]; then
+              echo ""
+              echo "❌ Required IAM roles are missing. Please create them manually."
+              echo "   See INFRASTRUCTURE.md for details."
+              exit 1
+            fi
+            
+            # 3. Check/Create ECR Repository
+            echo ""
+            echo "Checking ECR repository: weather-backend..."
+            if aws ecr describe-repositories --repository-names weather-backend --region us-east-1 2>/dev/null > /dev/null; then
+              echo "✅ ECR repository exists"
+            else
+              echo "⚠️  ECR repository not found. Creating..."
+              aws ecr create-repository \
+                --repository-name weather-backend \
+                --image-scanning-configuration scanOnPush=true \
+                --image-tag-mutability IMMUTABLE \
+                --region us-east-1 \
+                --tags Key=ManagedBy,Value=GitHubActions Key=Project,Value=WeatherApp
+              echo "✅ ECR repository created"
+            fi
+            
+            # 4. Check/Create Secrets Manager
+            echo ""
+            echo "Checking Secrets Manager: weather-backend-secrets..."
+            if aws secretsmanager describe-secret --secret-id weather-backend-secrets --region us-east-1 2>/dev/null > /dev/null; then
+              echo "✅ Secrets Manager secret exists"
+            else
+              echo "⚠️  Secrets Manager secret not found. Creating..."
+              aws secretsmanager create-secret \
+                --name weather-backend-secrets \
+                --description "API keys for Weather App backend" \
+                --secret-string "{\"GOOGLE_API_KEY\":\"${{ secrets.GOOGLE_API_KEY }}\",\"WEATHER_FORECAST_KEY\":\"${{ secrets.WEATHER_FORECAST_KEY }}\"}" \
+                --region us-east-1 \
+                --tags Key=ManagedBy,Value=GitHubActions Key=Project,Value=WeatherApp
+              echo "✅ Secrets Manager secret created"
+            fi
+            
+            echo ""
+            echo "✅ All required infrastructure exists. Proceeding with deployment..."
 
         - name: Login to Amazon ECR
           id: login-ecr
@@ -47,16 +232,20 @@ jobs:
             docker push $REGISTRY/$REPOSITORY:$IMAGE_TAG
             echo "Image pushed successfully: $REGISTRY/$REPOSITORY:$IMAGE_TAG"
 
-        - name: Login to Kubernetes cluster #Update kubeconfig for k8s access
+        - name: Login to Kubernetes cluster
           run: |
             aws eks update-kubeconfig --name temporary-eks-cluster-${{ vars.STAGE }} --region us-east-1
 
         - name: Helm lint
           run: helm lint ./helm/backend -f ./helm/backend/${{ vars.STAGE }}-values.yaml
 
-        - name: Backend - Deploy to Kubernetes #Deploy wth Helm
+        - name: Backend - Deploy to Kubernetes
           run: |
-            helm upgrade --install weather-backend-app ./helm/backend/ --set image.tag=${{ github.sha }} --values ./helm/backend/${{ vars.STAGE }}-values.yaml --namespace weather-app --create-namespace
+            helm upgrade --install weather-backend-app ./helm/backend/ \
+              --set image.tag=${{ github.sha }} \
+              --values ./helm/backend/${{ vars.STAGE }}-values.yaml \
+              --namespace weather-app \
+              --create-namespace
 
         - name: Verify rollout
           run: kubectl rollout status deployment/weather-backend -n weather-app --timeout=120s
