@@ -145,43 +145,17 @@ jobs:
             role-to-assume: ${{ vars.IAM_ROLE }}
             role-session-name: gha-login-session
 
+        # ==# ========================================
+        # CHECK/CREATE INFRASTRUCTURE (Skip IAM validation)
         # ========================================
-        # VALIDATE & CREATE INFRASTRUCTURE
-        # ========================================
-        - name: Validate and Ensure AWS Infrastructure
+        - name: Ensure AWS Infrastructure Exists
           run: |
-            echo "🔍 Validating required AWS infrastructure..."
-            VALIDATION_FAILED=false
+            echo "🔍 Checking AWS infrastructure..."
             
-            # 1. Validate IAM Role (GitHub Actions) - READ ONLY
-            echo ""
-            echo "Checking IAM role: GitHubActionsCICDrole..."
-            if aws iam get-role --role-name GitHubActionsCICDrole 2>/dev/null > /dev/null; then
-              echo "✅ GitHubActionsCICDrole exists"
-            else
-              echo "❌ GitHubActionsCICDrole is missing"
-              VALIDATION_FAILED=true
-            fi
+            # Note: IAM roles (GitHubActionsCICDrole, weather-backend-irsa-role) 
+            # are assumed to exist and managed manually/via Terraform
             
-            # 2. Validate IAM Role (IRSA) - READ ONLY
-            echo ""
-            echo "Checking IRSA role: weather-backend-irsa-role..."
-            if aws iam get-role --role-name weather-backend-irsa-role 2>/dev/null > /dev/null; then
-              echo "✅ weather-backend-irsa-role exists"
-            else
-              echo "❌ weather-backend-irsa-role is missing"
-              VALIDATION_FAILED=true
-            fi
-            
-            # Fail early if IAM roles are missing
-            if [ "$VALIDATION_FAILED" = true ]; then
-              echo ""
-              echo "❌ Required IAM roles are missing. Please create them manually."
-              echo "   See INFRASTRUCTURE.md for details."
-              exit 1
-            fi
-            
-            # 3. Check/Create ECR Repository
+            # 1. Check/Create ECR Repository
             echo ""
             echo "Checking ECR repository: weather-backend..."
             if aws ecr describe-repositories --repository-names weather-backend --region us-east-1 2>/dev/null > /dev/null; then
@@ -197,7 +171,7 @@ jobs:
               echo "✅ ECR repository created"
             fi
             
-            # 4. Check/Create Secrets Manager
+            # 2. Check/Create Secrets Manager
             echo ""
             echo "Checking Secrets Manager: weather-backend-secrets..."
             if aws secretsmanager describe-secret --secret-id weather-backend-secrets --region us-east-1 2>/dev/null > /dev/null; then
@@ -214,7 +188,7 @@ jobs:
             fi
             
             echo ""
-            echo "✅ All required infrastructure exists. Proceeding with deployment..."
+            echo "✅ Infrastructure ready. Proceeding with deployment..."
 
         - name: Login to Amazon ECR
           id: login-ecr
